@@ -1,0 +1,77 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+
+enum BookingStatus { PENDING_PAYMENT CONFIRMED CANCELLED RESCHEDULED COMPLETED }
+enum PaymentStatus { CREATED PENDING SUCCESS FAILED REFUNDED }
+model Customer {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  mobile String @unique
+  email String
+  bookings Booking[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model TimeSlot {
+  id String @id @default(uuid()) @db.Uuid
+  startsAt DateTime
+  endsAt DateTime
+  isEnabled Boolean @default(true)
+  bookingSlots BookingSlot[]
+  @@unique([startsAt, endsAt])
+  @@index([startsAt])
+}
+model Booking {
+  id String @id @default(uuid()) @db.Uuid
+  customerId String? @db.Uuid
+  customer Customer? @relation(fields: [customerId], references: [id])
+  customerName String
+  mobile String
+  email String
+  recordingType String
+  notes String?
+  startsOn DateTime
+  hours Int
+  totalPaise Int
+  advancePaise Int
+  balancePaise Int
+  creatorInterested Boolean @default(false)
+  promotionalVideos Int @default(1)
+  status BookingStatus @default(PENDING_PAYMENT)
+  slots BookingSlot[]
+  payments Payment[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([startsOn, status])
+  @@index([mobile])
+}
+model BookingSlot {
+  id String @id @default(uuid()) @db.Uuid
+  bookingId String @db.Uuid
+  timeSlotId String @db.Uuid
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  timeSlot TimeSlot @relation(fields: [timeSlotId], references: [id])
+  @@unique([timeSlotId])
+}
+model Payment {
+  id String @id @default(uuid()) @db.Uuid
+  bookingId String @db.Uuid
+  booking Booking @relation(fields: [bookingId], references: [id])
+  provider String
+  providerOrderId String? @unique
+  providerPaymentId String? @unique
+  amountPaise Int
+  status PaymentStatus @default(CREATED)
+  rawResponse Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model AdminUser {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  email String @unique
+  passwordHash String
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

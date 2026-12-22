@@ -1,0 +1,13 @@
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import { bookingRouter } from './routes/bookings';
+const app = express();
+app.use(helmet());
+app.use(cors({ origin: process.env.WEB_ORIGIN ?? 'http://localhost:3000' }));
+app.use(express.json());
+app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'golaka-api' }));
+app.use('/api/bookings', bookingRouter);
+const port = Number(process.env.API_PORT ?? 4000);
+app.listen(port, () => console.log(`Golaka API listening on :${port}`));
